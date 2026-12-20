@@ -1,4 +1,4 @@
-import { screen, render, fireEvent } from '@testing-library/react';
+import { screen, render, fireEvent, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { scrollIntoView } from './utils/scrollIntoView.js';
 import { TOTAL_DATA_COUNT } from './utils/data.js';
@@ -14,10 +14,12 @@ describe('autocomplete', () => {
     expect(combobox).toHaveFocus();
     expect(screen.getByRole('listbox')).toBeInTheDocument();
 
+    // The browser blurs an input once it is disabled, which closes the list
     rerender(<Autocomplete disabled />);
     expect(combobox).toBeDisabled();
-    fireEvent.blur(combobox);
-    expect(screen.queryByRole('listbox')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    expect(combobox).not.toHaveFocus();
+    expect(combobox).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('disabled controls block interaction and work again when enabled', async () => {
@@ -45,10 +47,16 @@ describe('autocomplete', () => {
     const clear = screen.getByRole('button', { name: 'Clear' });
     expect(combobox).toBeDisabled();
     expect(clear).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
+    expect(toggle).toBeDisabled();
+
+    // The disabled input is blurred, which closes the list but keeps the value
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Open' })).toBeDisabled();
     await user.click(clear);
+    await user.click(toggle);
     expect(combobox).toHaveValue('c');
     expect(screen.getByTestId('value')).toHaveTextContent(/^c$/);
+    expect(screen.queryByRole('listbox')).toBeNull();
 
     rerender(<Autocomplete disabled={false} />);
     await user.click(clear);
