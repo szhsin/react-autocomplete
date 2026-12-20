@@ -1,10 +1,10 @@
-import { screen, render } from '@testing-library/react';
+import { screen, render, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import './utils/scrollIntoView.js';
 import { Dropdown } from './utils/Dropdown.js';
 
 describe('dropdown', () => {
-  test('disabled toggle and popup controls block interaction', async () => {
+  test('disabled toggle blocks interaction and disabling an open dropdown closes it', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Dropdown disabled />);
     const toggle = screen.getByRole('button', { name: 'Select' });
@@ -21,21 +21,35 @@ describe('dropdown', () => {
     expect(combobox).toBeEnabled();
     await user.type(combobox, 'c');
     expect(combobox).toHaveValue('c');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
 
+    // The popup controls are disabled as soon as the prop changes
     rerender(<Dropdown disabled />);
-    const clear = screen.getByRole('button', { name: 'Clear' });
     expect(toggle).toBeDisabled();
     expect(combobox).toBeDisabled();
-    expect(clear).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
+
+    // The browser then blurs the disabled input, which closes the dropdown
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.getByTestId('value')).toBeEmptyDOMElement();
     await user.click(toggle);
-    await user.click(clear);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(combobox).toHaveValue('c');
-    expect(screen.getByTestId('value')).toHaveTextContent(/^c$/);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('listbox')).toBeNull();
 
     rerender(<Dropdown disabled={false} />);
-    await user.click(clear);
-    expect(combobox).toHaveValue('');
+    expect(toggle).toBeEnabled();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const reopened = screen.getByRole('combobox');
+    expect(reopened).toBeEnabled();
+    expect(reopened).toHaveFocus();
+    expect(reopened).toHaveValue('');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await user.keyboard('c');
+    expect(screen.getByTestId('value')).toHaveTextContent(/^c$/);
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(reopened).toHaveValue('');
     expect(screen.getByTestId('value')).toBeEmptyDOMElement();
   });
 

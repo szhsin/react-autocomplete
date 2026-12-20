@@ -1,4 +1,4 @@
-import { screen, render, renderHook } from '@testing-library/react';
+import { screen, render, renderHook, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { multiSelect, useMultiSelect } from '../index.js';
 import './utils/scrollIntoView.js';
@@ -10,6 +10,7 @@ describe('multiSelect', () => {
     const { rerender } = render(<MultiSelect disabled />);
     const combobox = screen.getByRole('combobox');
     const toggle = screen.getByRole('button', { name: 'Open' });
+    const inputWrapper = screen.getByTestId('input-wrapper');
 
     expect(combobox).toBeDisabled();
     expect(toggle).toBeDisabled();
@@ -20,9 +21,15 @@ describe('multiSelect', () => {
     await user.click(combobox);
     await user.click(screen.getByRole('option', { name: 'Alabama' }));
     expect(screen.getByRole('button', { name: 'Alabama' })).toBeInTheDocument();
+    await user.click(combobox);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(inputWrapper).toHaveStyle({ borderColor: 'blue' });
 
+    // The browser blurs an input once it is disabled, which closes the list
     rerender(<MultiSelect disabled />);
     expect(combobox).toBeDisabled();
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    expect(inputWrapper).toHaveStyle({ borderColor: 'white' });
     expect(screen.getByRole('button', { name: 'Open' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Alabama' }));
     expect(screen.getAllByTestId('selected')).toHaveLength(1);
