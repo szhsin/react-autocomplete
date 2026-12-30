@@ -16,7 +16,7 @@
     "next": "^16.5.3",
     "react": "file:../node_modules/react",
     "react-dom": "file:../node_modules/react-dom",
-    "react-window": "^2.5.6"
+    "react-window": "^2.5.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
