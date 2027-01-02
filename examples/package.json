@@ -12,7 +12,7 @@
   "dependencies": {
     "@floating-ui/react-dom": "^2.1.10",
     "@szhsin/react-autocomplete": "file:..",
-    "@tanstack/react-virtual": "^3.15.4",
+    "@tanstack/react-virtual": "^3.15.5",
     "next": "^16.5.3",
     "react": "file:../node_modules/react",
     "react-dom": "file:../node_modules/react-dom",
